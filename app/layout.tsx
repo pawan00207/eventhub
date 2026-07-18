@@ -5,7 +5,6 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'Campus Event Portal',
   description: 'Discover, register, and manage college events. Stay connected with your campus community.',
-  generator: 'v0.app',
   icons: {
     icon: [
       {
