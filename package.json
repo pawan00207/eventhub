@@ -12,6 +12,8 @@
     "@auth/prisma-adapter": "^2.11.2",
     "@base-ui/react": "^1.5.0",
     "@prisma/client": "^7.8.0",
+    "@supabase/ssr": "^0.12.3",
+    "@supabase/supabase-js": "^2.110.7",
     "@vercel/analytics": "1.6.1",
     "axios": "^1.18.1",
     "bcryptjs": "^3.0.3",
