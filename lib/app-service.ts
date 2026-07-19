@@ -58,6 +58,7 @@ export interface EventItem {
   created_by: string
   created_at: string
   updated_at: string
+  fee?: number
 }
 
 export interface RegistrationRecord {
@@ -100,9 +101,10 @@ interface DemoStore {
   registrations: RegistrationRecord[]
   announcements: AnnouncementItem[]
   notifications: NotificationItem[]
+  viewCounts: Record<string, number>
 }
 
-const STORAGE_KEY = 'eventhub-demo-store-v1'
+const STORAGE_KEY = 'eventhub-demo-store-v2'
 const SESSION_KEY = 'eventhub-session-v1'
 
 const seedEvents: EventItem[] = [
@@ -118,12 +120,13 @@ const seedEvents: EventItem[] = [
     end_time: '21:30',
     registration_deadline: '2026-09-10',
     total_seats: 120,
-    available_seats: 42,
+    available_seats: 78,
     banner_image: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=900&q=80',
     status: 'PUBLISHED',
     created_by: 'admin-user',
     created_at: '2026-07-01T10:00:00.000Z',
     updated_at: '2026-07-01T10:00:00.000Z',
+    fee: 150,
   },
   {
     id: 'event-2',
@@ -137,12 +140,13 @@ const seedEvents: EventItem[] = [
     end_time: '23:00',
     registration_deadline: '2026-09-16',
     total_seats: 80,
-    available_seats: 18,
+    available_seats: 64,
     banner_image: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=900&q=80',
     status: 'PUBLISHED',
     created_by: 'admin-user',
     created_at: '2026-07-02T10:00:00.000Z',
     updated_at: '2026-07-02T10:00:00.000Z',
+    fee: 200,
   },
   {
     id: 'event-3',
@@ -156,12 +160,13 @@ const seedEvents: EventItem[] = [
     end_time: '08:30',
     registration_deadline: '2026-09-20',
     total_seats: 60,
-    available_seats: 26,
+    available_seats: 49,
     banner_image: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=900&q=80',
     status: 'PUBLISHED',
     created_by: 'admin-user',
     created_at: '2026-07-03T10:00:00.000Z',
     updated_at: '2026-07-03T10:00:00.000Z',
+    fee: 0,
   },
 ]
 
@@ -176,6 +181,26 @@ const seedAnnouncements: AnnouncementItem[] = [
     created_at: '2026-07-10T12:00:00.000Z',
     updated_at: '2026-07-10T12:00:00.000Z',
   },
+]
+
+function daysAgoISO(days: number, hour: number, minute = 0): string {
+  const d = new Date()
+  d.setDate(d.getDate() - days)
+  d.setHours(hour, minute, 0, 0)
+  return d.toISOString()
+}
+
+const seedRegistrations: RegistrationRecord[] = [
+  { id: 'sreg-1', user_id: 'student-2', event_id: 'event-1', qr_code: 'EVENT-event-1-student-2', checked_in: true,  checked_in_at: daysAgoISO(26, 20), created_at: daysAgoISO(28, 9,  30), updated_at: daysAgoISO(28, 9) },
+  { id: 'sreg-2', user_id: 'student-3', event_id: 'event-1', qr_code: 'EVENT-event-1-student-3', checked_in: false, checked_in_at: null,               created_at: daysAgoISO(25, 19,  0), updated_at: daysAgoISO(25, 19) },
+  { id: 'sreg-3', user_id: 'student-4', event_id: 'event-2', qr_code: 'EVENT-event-2-student-4', checked_in: true,  checked_in_at: daysAgoISO(21, 21), created_at: daysAgoISO(22, 20,  0), updated_at: daysAgoISO(22, 20) },
+  { id: 'sreg-4', user_id: 'student-5', event_id: 'event-2', qr_code: 'EVENT-event-2-student-5', checked_in: false, checked_in_at: null,               created_at: daysAgoISO(21, 15,  0), updated_at: daysAgoISO(21, 15) },
+  { id: 'sreg-5', user_id: 'student-2', event_id: 'event-2', qr_code: 'EVENT-event-2-student-2', checked_in: true,  checked_in_at: daysAgoISO(18, 21), created_at: daysAgoISO(19, 11,  0), updated_at: daysAgoISO(19, 11) },
+  { id: 'sreg-6', user_id: 'student-3', event_id: 'event-3', qr_code: 'EVENT-event-3-student-3', checked_in: false, checked_in_at: null,               created_at: daysAgoISO(14, 18,  0), updated_at: daysAgoISO(14, 18) },
+  { id: 'sreg-7', user_id: 'student-4', event_id: 'event-3', qr_code: 'EVENT-event-3-student-4', checked_in: true,  checked_in_at: daysAgoISO(11, 8),  created_at: daysAgoISO(12, 14,  0), updated_at: daysAgoISO(12, 14) },
+  { id: 'sreg-8', user_id: 'student-5', event_id: 'event-1', qr_code: 'EVENT-event-1-student-5', checked_in: true,  checked_in_at: daysAgoISO(6,  20), created_at: daysAgoISO(7,  21,  0), updated_at: daysAgoISO(7,  21) },
+  { id: 'sreg-9', user_id: 'student-2', event_id: 'event-3', qr_code: 'EVENT-event-3-student-2', checked_in: false, checked_in_at: null,               created_at: daysAgoISO(5,  8,   0), updated_at: daysAgoISO(5,  8) },
+  { id: 'sreg-10',user_id: 'student-5', event_id: 'event-3', qr_code: 'EVENT-event-3-student-5', checked_in: false, checked_in_at: null,               created_at: daysAgoISO(2,  19,  0), updated_at: daysAgoISO(2,  19) },
 ]
 
 function createSeedStore(): DemoStore {
@@ -197,12 +222,20 @@ function createSeedStore(): DemoStore {
     year: '3rd year',
   }
 
+  const extraStudents: AppUser[] = [
+    { id: 'student-2', name: 'Rahul Sharma',  email: 'rahul@college.edu',  role: 'STUDENT', department: 'Electrical Engineering', year: '2nd year' },
+    { id: 'student-3', name: 'Priya Singh',   email: 'priya@college.edu',  role: 'STUDENT', department: 'Mechanical Engineering',  year: '1st year' },
+    { id: 'student-4', name: 'Arjun Nair',    email: 'arjun@college.edu',  role: 'STUDENT', department: 'Mathematics',             year: '4th year' },
+    { id: 'student-5', name: 'Meera Iyer',    email: 'meera@college.edu',  role: 'STUDENT', department: 'Physics',                  year: '3rd year' },
+  ]
+
   return {
-    users: [admin, student],
+    users: [admin, student, ...extraStudents],
     events: seedEvents,
-    registrations: [],
+    registrations: seedRegistrations,
     announcements: seedAnnouncements,
     notifications: [],
+    viewCounts: { 'event-1': 89, 'event-2': 145, 'event-3': 67 },
   }
 }
 
@@ -226,6 +259,7 @@ function getStorage(): DemoStore {
       registrations: parsed.registrations ?? [],
       announcements: parsed.announcements ?? [],
       notifications: parsed.notifications ?? [],
+      viewCounts: parsed.viewCounts ?? {},
     }
   } catch {
     const fresh = createSeedStore()
@@ -577,31 +611,131 @@ export async function deleteNotification(notificationId: string) {
   return { success: true }
 }
 
-export async function getAnalytics() {
+export async function trackEventView(eventId: string) {
+  if (typeof window === 'undefined') return
   const store = getStorage()
-  const totalStudents = store.users.filter((user) => user.role === 'STUDENT').length
-  const totalEvents = store.events.filter((event) => event.status === 'PUBLISHED').length
-  const upcomingEvents = store.events.filter((event) => event.status === 'PUBLISHED' && new Date(event.date) >= new Date()).length
-  const registrations = store.registrations.length
-  const attendanceRate = registrations > 0 ? Math.round((store.registrations.filter((registration) => registration.checked_in).length / registrations) * 100) : 0
-  const categoryCounts = store.events.reduce<Record<string, number>>((accumulator, event) => {
-    accumulator[event.category] = (accumulator[event.category] ?? 0) + 1
-    return accumulator
+  if (!store.viewCounts) store.viewCounts = {}
+  store.viewCounts[eventId] = (store.viewCounts[eventId] ?? 0) + 1
+  persistStorage(store)
+}
+
+export async function getAnalytics(filters?: { from?: string; to?: string }) {
+  const store = getStorage()
+
+  // Apply date range filter to registrations
+  let regs = store.registrations
+  if (filters?.from) regs = regs.filter(r => r.created_at >= filters.from!)
+  if (filters?.to)   regs = regs.filter(r => r.created_at <= filters.to! + 'T23:59:59')
+
+  const totalStudents   = store.users.filter(u => u.role === 'STUDENT').length
+  const totalEvents     = store.events.filter(e => e.status === 'PUBLISHED').length
+  const upcomingEvents  = store.events.filter(e => e.status === 'PUBLISHED' && new Date(e.date) >= new Date()).length
+  const totalRegs       = regs.length
+  const checkedInTotal  = regs.filter(r => r.checked_in).length
+  const attendanceRate  = totalRegs > 0 ? Math.round((checkedInTotal / totalRegs) * 100) : 0
+
+  // ── Registration trend (last 30 days) ──────────────────────────────────
+  const last30: string[] = []
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date()
+    d.setDate(d.getDate() - i)
+    last30.push(d.toISOString().split('T')[0])
+  }
+  const registrationTrend = last30.map(date => ({
+    date,
+    label: new Date(date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+    count: regs.filter(r => r.created_at.startsWith(date)).length,
+  }))
+
+  // ── Students by category (registrations per event category) ────────────
+  const catCounts: Record<string, number> = {}
+  for (const reg of regs) {
+    const ev = store.events.find(e => e.id === reg.event_id)
+    if (ev) catCounts[ev.category] = (catCounts[ev.category] ?? 0) + 1
+  }
+  const studentsByCategory = Object.entries(catCounts).map(([name, value]) => ({ name, value }))
+
+  // ── Event popularity table ──────────────────────────────────────────────
+  const eventPopularity = store.events.map(ev => {
+    const evRegs      = regs.filter(r => r.event_id === ev.id)
+    const evCheckedIn = evRegs.filter(r => r.checked_in).length
+    const registered  = evRegs.length
+    const capacity    = ev.total_seats
+    const fee         = ev.fee ?? 0
+    const title       = ev.title
+    const shortTitle  = title.length > 18 ? title.slice(0, 18) + '…' : title
+    return {
+      id: ev.id,
+      title,
+      shortTitle,
+      category: ev.category,
+      registered,
+      capacity,
+      available: ev.available_seats,
+      checkedIn: evCheckedIn,
+      attendanceRate: registered > 0 ? Math.round((evCheckedIn / registered) * 100) : 0,
+      fillRate: capacity > 0 ? Math.round(((capacity - ev.available_seats) / capacity) * 100) : 0,
+      fee,
+      revenue: registered * fee,
+      views: store.viewCounts?.[ev.id] ?? 0,
+    }
+  }).sort((a, b) => b.registered - a.registered)
+
+  // ── Peak registration hours ─────────────────────────────────────────────
+  const hourBuckets = Array.from({ length: 24 }, (_, h) => {
+    const label = h === 0 ? '12am' : h < 12 ? `${h}am` : h === 12 ? '12pm' : `${h - 12}pm`
+    return { hour: h, label, count: 0 }
+  })
+  for (const reg of regs) {
+    const h = new Date(reg.created_at).getHours()
+    hourBuckets[h].count++
+  }
+
+  // ── Revenue ─────────────────────────────────────────────────────────────
+  const revenueTotal    = eventPopularity.reduce((s, e) => s + e.revenue, 0)
+  const revenueByEvent  = eventPopularity
+    .filter(e => e.fee > 0)
+    .map(e => ({ title: e.shortTitle, revenue: e.revenue, fee: e.fee, registered: e.registered }))
+
+  // ── Conversion rate (views → registrations) ──────────────────────────
+  const conversionData = eventPopularity.map(e => ({
+    title: e.shortTitle,
+    views: e.views,
+    registered: e.registered,
+    rate: e.views > 0 ? Math.round((e.registered / e.views) * 100) : 0,
+  }))
+
+  // ── Legacy compat ───────────────────────────────────────────────────────
+  const categoryCounts = store.events.reduce<Record<string, number>>((acc, ev) => {
+    acc[ev.category] = (acc[ev.category] ?? 0) + 1
+    return acc
   }, {})
   const popularCategories = Object.entries(categoryCounts).sort((a, b) => b[1] - a[1]).slice(0, 5)
-  const topEvents = [...store.events]
-    .sort((a, b) => b.available_seats - a.available_seats)
-    .slice(0, 3)
+  const seatUtilization   = store.events.reduce(
+    (acc, ev) => acc + ((ev.total_seats - ev.available_seats) / Math.max(ev.total_seats, 1)) * 100, 0
+  ) / Math.max(store.events.length, 1)
 
   return {
+    // Core KPIs
     totalStudents,
     totalEvents,
     upcomingEvents,
     attendanceRate,
-    registrations,
+    registrations: totalRegs,
+    totalRegistrations: totalRegs,
+    checkedIn: checkedInTotal,
+    revenueTotal,
+    seatUtilization,
+    // Charts
+    registrationTrend,
+    studentsByCategory,
+    eventPopularity,
+    peakHours: hourBuckets,
+    revenueByEvent,
+    conversionData,
+    // Legacy
     popularCategories,
-    topEvents,
-    seatUtilization: store.events.reduce((accumulator, event) => accumulator + ((event.total_seats - event.available_seats) / Math.max(event.total_seats, 1)) * 100, 0) / Math.max(store.events.length, 1),
+    topEvents: [...store.events].sort((a, b) => b.available_seats - a.available_seats).slice(0, 3),
   }
 }
 

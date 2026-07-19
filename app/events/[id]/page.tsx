@@ -2,7 +2,17 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { getCurrentSession, getEventById, registerForEvent, cancelRegistration, getUserRegistrations } from '@/lib/app-service'
+import { ThemeToggle } from '@/components/theme-toggle'
+import { PageTransition } from '@/components/page-transition'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+  getCurrentSession,
+  getEventById,
+  registerForEvent,
+  cancelRegistration,
+  getUserRegistrations,
+  trackEventView
+} from '@/lib/app-service'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -45,14 +55,20 @@ export default function EventDetailPage() {
         return
       }
       setSession(session)
-      fetchEventDetails()
-      checkRegistration(session.user.id)
+      
+      // Track page views for admin conversion funnel
+      await trackEventView(eventId)
+      
+      await fetchEventDetails()
+      await checkRegistration(session.user.id)
     }
     checkAuth()
   }, [eventId, router])
 
   const fetchEventDetails = async () => {
     try {
+      // Simulate loading state
+      await new Promise(resolve => setTimeout(resolve, 450))
       const data = await getEventById(eventId)
       if (!data) {
         router.push('/events')
@@ -89,12 +105,10 @@ export default function EventDetailPage() {
 
     try {
       setRegistering(true)
-
       await registerForEvent(session.user.id, eventId)
-
       toast.success('Successfully registered for the event!')
       setIsRegistered(true)
-      fetchEventDetails()
+      await fetchEventDetails()
     } catch (error: any) {
       console.error('Registration error:', error)
       if (error.code === '23505') {
@@ -113,10 +127,9 @@ export default function EventDetailPage() {
 
     try {
       await cancelRegistration(session.user.id, eventId)
-
       toast.success('Registration cancelled')
       setIsRegistered(false)
-      fetchEventDetails()
+      await fetchEventDetails()
     } catch (error) {
       toast.error('Failed to cancel registration')
     }
@@ -124,197 +137,201 @@ export default function EventDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center">Loading event details...</div>
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 sm:p-6 lg:p-8">
+        <div className="max-w-4xl mx-auto space-y-6">
+          <Skeleton className="h-10 w-36 rounded-full" />
+          <Skeleton className="h-96 w-full rounded-3xl" />
+          <div className="grid lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2 space-y-4">
+              <Skeleton className="h-6 w-24 rounded-full" />
+              <Skeleton className="h-12 w-3/4" />
+              <Skeleton className="h-48 w-full rounded-2xl" />
+            </div>
+            <Skeleton className="h-72 w-full rounded-2xl" />
+          </div>
         </div>
       </div>
     )
   }
 
-  if (!event) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-6">
-        <div className="max-w-4xl mx-auto text-center">
-          <p className="text-lg text-slate-600">Event not found</p>
-          <Link href="/events">
-            <Button className="mt-4">Back to Events</Button>
-          </Link>
-        </div>
-      </div>
-    )
-  }
+  if (!event) return null
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      {/* Header */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-4xl mx-auto px-6 py-4">
-          <Link href="/events" className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-4">
-            <ArrowLeft className="w-4 h-4" />
-            Back to Events
-          </Link>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="max-w-4xl mx-auto px-6 py-8">
-        {/* Banner */}
-        {event.banner_image && (
-          <div className="mb-8 h-96 bg-slate-200 dark:bg-slate-800 rounded-lg overflow-hidden">
-            <img
-              src={event.banner_image}
-              alt={event.title}
-              className="w-full h-full object-cover"
-            />
+    <PageTransition>
+      <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(37,99,235,0.08),_transparent_40%),linear-gradient(135deg,_#fafafb_0%,_#f8fbff_100%)] dark:bg-[radial-gradient(circle_at_top_left,_rgba(96,165,250,0.05),_transparent_40%),linear-gradient(135deg,_#09090b_0%,_#111114_100%)] pb-12">
+        
+        {/* Header Navigation */}
+        <div className="bg-white/80 dark:bg-zinc-950/80 border-b border-slate-200 dark:border-white/10 sticky top-0 z-35 backdrop-blur">
+          <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
+            <Link href="/events" className="inline-flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:text-blue-700 transition-colors font-medium text-sm">
+              <ArrowLeft className="w-4 h-4" />
+              Back to Events
+            </Link>
+            <ThemeToggle />
           </div>
-        )}
+        </div>
 
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Main Content */}
-          <div className="lg:col-span-2">
-            <div className="mb-4 flex items-center gap-2">
-              <Badge>{event.category}</Badge>
-              {isRegistered && (
-                <Badge variant="secondary" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
-                  <CheckCircle className="w-3 h-3 mr-1" />
-                  Registered
+        {/* Content */}
+        <div className="max-w-4xl mx-auto px-6 py-8">
+          
+          {/* Banner */}
+          {event.banner_image && (
+            <div className="mb-8 h-80 sm:h-96 bg-slate-200 dark:bg-zinc-800 rounded-3xl overflow-hidden shadow-md">
+              <img
+                src={event.banner_image}
+                alt={event.title}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
+
+          <div className="grid lg:grid-cols-3 gap-8">
+            
+            {/* Main Content */}
+            <div className="lg:col-span-2 space-y-6">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Badge className="rounded-full tracking-wider px-3 py-1 font-semibold uppercase text-[10px] bg-blue-100 text-blue-800 dark:bg-blue-500/10 dark:text-blue-300">
+                  {event.category}
                 </Badge>
-              )}
+                {isRegistered && (
+                  <Badge className="rounded-full bg-green-100 text-green-800 dark:bg-green-500/10 dark:text-green-300 px-3 py-1 text-[10px]">
+                    <CheckCircle className="w-3.5 h-3.5 mr-1" />
+                    Registered
+                  </Badge>
+                )}
+              </div>
+
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{event.title}</h1>
+
+              <Card className="glass-panel border-none shadow-md overflow-hidden rounded-2xl">
+                <CardContent className="pt-6 space-y-4 text-sm text-slate-700 dark:text-slate-200">
+                  <div className="flex items-start gap-3">
+                    <Calendar className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="font-semibold">Date</p>
+                      <p className="text-slate-500 dark:text-slate-400">
+                        {new Date(event.date).toLocaleDateString('en-US', {
+                          weekday: 'long',
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                        })}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <Clock className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="font-semibold">Time</p>
+                      <p className="text-slate-500 dark:text-slate-400">
+                        {event.start_time} - {event.end_time || '21:30'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <MapPin className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="font-semibold">Venue</p>
+                      <p className="text-slate-500 dark:text-slate-400">{event.venue}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <Users className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="font-semibold">Organizer</p>
+                      <p className="text-slate-500 dark:text-slate-400">{event.organizer}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="space-y-3">
+                <h2 className="text-xl font-bold tracking-tight">About this event</h2>
+                <p className="text-slate-600 dark:text-slate-300 leading-7 whitespace-pre-wrap text-sm">{event.description}</p>
+              </div>
             </div>
 
-            <h1 className="text-4xl font-bold mb-4">{event.title}</h1>
-
-            <Card className="mb-8">
-              <CardContent className="pt-6 space-y-4">
-                <div className="flex items-start gap-3">
-                  <Calendar className="w-5 h-5 text-blue-600 mt-1 flex-shrink-0" />
-                  <div>
-                    <p className="font-semibold">Date</p>
-                    <p className="text-slate-600 dark:text-slate-400">
-                      {new Date(event.date).toLocaleDateString('en-US', {
-                        weekday: 'long',
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                      })}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Clock className="w-5 h-5 text-blue-600 mt-1 flex-shrink-0" />
-                  <div>
-                    <p className="font-semibold">Time</p>
-                    <p className="text-slate-600 dark:text-slate-400">
-                      {new Date(event.start_time).toLocaleTimeString('en-US', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                      {' - '}
-                      {new Date(event.end_time).toLocaleTimeString('en-US', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <MapPin className="w-5 h-5 text-blue-600 mt-1 flex-shrink-0" />
-                  <div>
-                    <p className="font-semibold">Venue</p>
-                    <p className="text-slate-600 dark:text-slate-400">{event.venue}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Users className="w-5 h-5 text-blue-600 mt-1 flex-shrink-0" />
-                  <div>
-                    <p className="font-semibold">Organizer</p>
-                    <p className="text-slate-600 dark:text-slate-400">{event.organizer}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
+            {/* Sidebar Details Ticket Card */}
             <div>
-              <h2 className="text-2xl font-bold mb-4">About this event</h2>
-              <p className="text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{event.description}</p>
-            </div>
-          </div>
-
-          {/* Sidebar */}
-          <div>
-            <Card className="sticky top-6">
-              <CardHeader>
-                <CardTitle>Event Details</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 mb-1">Seats Available</p>
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="flex-1 bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
-                      <div
-                        className="bg-blue-600 h-full"
-                        style={{
-                          width: `${((event.total_seats - event.available_seats) / event.total_seats) * 100}%`,
-                        }}
-                      />
+              <Card className="glass-panel border-none shadow-lg sticky top-24 rounded-[2rem]">
+                <CardHeader>
+                  <CardTitle className="text-lg">Event Details</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-5 text-sm">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Seats Available</p>
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="flex-1 bg-slate-200 dark:bg-zinc-800 rounded-full h-2 overflow-hidden">
+                        <div
+                          className="bg-blue-600 h-full rounded-full"
+                          style={{
+                            width: `${((event.total_seats - event.available_seats) / event.total_seats) * 100}%`,
+                          }}
+                        />
+                      </div>
                     </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {event.available_seats} of {event.total_seats} available
+                    </p>
                   </div>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    {event.available_seats} of {event.total_seats} available
-                  </p>
-                </div>
 
-                <div>
-                  <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 mb-1">Registration Deadline</p>
-                  <p className="text-sm">
-                    {new Date(event.registration_deadline).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
-                  </p>
-                </div>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Registration Deadline</p>
+                    <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                      {new Date(event.registration_deadline).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}
+                    </p>
+                  </div>
 
-                {isRegistered ? (
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
-                      <CheckCircle className="w-5 h-5 text-green-600" />
-                      <span className="text-sm font-semibold text-green-700 dark:text-green-300">
-                        You&apos;re registered!
-                      </span>
+                  {isRegistered ? (
+                    <div className="space-y-2 pt-2">
+                      <div className="flex items-center gap-2 p-3 bg-green-500/10 rounded-xl border border-green-500/20">
+                        <CheckCircle className="w-5 h-5 text-green-600 dark:text-green-400" />
+                        <span className="text-xs font-semibold text-green-700 dark:text-green-300">
+                          You are registered!
+                        </span>
+                      </div>
+                      <Link href={`/events/${event.id}/qr`} className="block">
+                        <Button className="w-full rounded-full active:scale-95 bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-10">
+                          View QR Ticket
+                        </Button>
+                      </Link>
+                      <Button
+                        variant="outline"
+                        className="w-full rounded-full active:scale-95 text-xs h-10"
+                        onClick={handleCancel}
+                      >
+                        Cancel Registration
+                      </Button>
                     </div>
+                  ) : (
                     <Button
-                      variant="outline"
-                      className="w-full"
-                      onClick={handleCancel}
+                      className="w-full rounded-full active:scale-95 text-xs h-10"
+                      onClick={handleRegister}
+                      disabled={registering || event.available_seats <= 0}
                     >
-                      Cancel Registration
+                      {registering ? 'Registering...' : 'Register Now'}
                     </Button>
-                  </div>
-                ) : (
-                  <Button
-                    className="w-full"
-                    onClick={handleRegister}
-                    disabled={registering || event.available_seats <= 0}
-                  >
-                    {registering ? 'Registering...' : 'Register Now'}
-                  </Button>
-                )}
+                  )}
 
-                {event.available_seats <= 0 && !isRegistered && (
-                  <p className="text-sm text-red-600 dark:text-red-400 text-center">
-                    This event is fully booked
-                  </p>
-                )}
-              </CardContent>
-            </Card>
+                  {event.available_seats <= 0 && !isRegistered && (
+                    <p className="text-xs text-red-600 dark:text-red-400 text-center font-medium">
+                      This event is fully booked
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
           </div>
         </div>
       </div>
-    </div>
+    </PageTransition>
   )
 }

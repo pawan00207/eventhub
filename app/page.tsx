@@ -17,6 +17,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ThemeToggle } from '@/components/theme-toggle'
 
 const stats = [
   { label: 'Events hosted', value: '2.4k+' },
@@ -91,21 +92,26 @@ export default function Page() {
 
       <nav className="sticky top-0 z-50 border-b border-white/60 bg-white/70 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/60">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-          <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight transition-opacity hover:opacity-80">
             <span className="rounded-full bg-gradient-to-br from-blue-600 to-indigo-500 p-2 text-white">
               <Sparkles className="h-4 w-4" />
             </span>
             EventHub
           </Link>
-          <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
+          <div className="flex items-center gap-1 text-sm text-slate-600 dark:text-slate-300">
             <Link href="/events" className="hidden rounded-full px-3 py-2 transition hover:bg-slate-100 sm:inline-flex dark:hover:bg-white/10">
               Explore
             </Link>
+            <ThemeToggle />
             <Link href="/auth/login">
-              <Button variant="ghost" className="rounded-full">Login</Button>
+              <Button variant="ghost" className="rounded-full active:scale-95">
+                Login
+              </Button>
             </Link>
             <Link href="/auth/sign-up">
-              <Button className="rounded-full">Create account</Button>
+              <Button className="rounded-full active:scale-95">
+                Create account
+              </Button>
             </Link>
           </div>
         </div>
